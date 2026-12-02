@@ -12,7 +12,7 @@ Private notes beside GitHub usernames. Maintained by [w940853815](https://github
 - The **Show notes** switch in the extension panel updates all open GitHub pages immediately. It also hides add-note controls and persists across reloads without deleting notes. The manager remains available.
 - Notes take priority in the manager. Select **Edit** to change or delete a note, and expand **Import & export** for data tools.
 - **Exact time** replaces relative GitHub times with `YYYY-MM-DD HH:mm:ss` in your computer's local time zone. Off by default, the preference persists and updates open GitHub tabs. Turning it off restores the original format; it works independently of note visibility.
-- On GitHub notifications, select **Unread**, then **Open all unread**. Collect all pages matching the current filters before opening background tabs, preserving comment anchors. Repeated clicks skip links already opened on this page; failures can retry the remaining items. Changing filters stops the operation. Keep the notifications page open until it finishes.
+- On GitHub notifications, select **Unread**, then **Open all unread (N)** in the list’s bulk-action toolbar. Checking rows changes the button to **Open selected (N)** with a live count and opens only those notifications. With no selection, it restores all-unread mode and uses GitHub’s filtered pagination total. Collect all pages matching the current filters before opening background tabs, preserving comment anchors. Repeated clicks skip links already opened on this page; failures can retry the remaining items. Changing filters stops the operation. Keep the notifications page open until it finishes.
 - Search, add, edit, delete and import/export JSON backups.
 - Chinese and English, with light and dark themes.
 
@@ -59,7 +59,7 @@ node scripts/pack.mjs
 python3 tests/check-packages.py
 ```
 
-Serve `tests/notifications.html` over local HTTP for mocked regression checks covering pagination, deduplication, failures, retries and navigation cancellation. This does not replace live GitHub acceptance.
+Serve `tests/notifications.html` over local HTTP for mocked regression checks covering pagination, selection counts and scope, deduplication, failures, retries and navigation cancellation. This does not replace live GitHub acceptance.
 
 Open `tests/content.html` in a browser. `PASS` confirms the regression checks for deduplication, annotation placement, editing, exact timestamps and dynamic updates.
 

@@ -5,7 +5,7 @@
   GHWho.notificationsStarted = true;
   const { i18n } = GHWho;
   const opened = new Set();
-  let controls, button, status, controller, queue, pageKey;
+  let controls, button, status, controller, queue, pageKey, queueSelection;
   let busy = false;
   let notice = '', params = {};
 
@@ -20,13 +20,33 @@
     return url;
   }
 
+  function selectedRows() {
+    return [...document.querySelectorAll('.notifications-list-item')]
+      .filter(row => row.querySelector('input[name="notification_ids[]"]:checked'));
+  }
+
+  function selectionKey() {
+    return selectedRows().map(row => row.dataset.notificationId).sort().join(',');
+  }
+
   function render() {
     if (!controls) return;
+    if (!busy && queue && queueSelection !== selectionKey()) {
+      queue = null;
+      notice = '';
+    }
+    const selected = selectedRows().length;
+    // Use GitHub's filtered total; a visible page can contain only part of the inbox.
+    const counts = document.querySelector('.js-notifications-list-paginator-counts')?.textContent || '';
+    const total = counts.match(/\bof\s+([\d,]+)\s*$/)?.[1].replaceAll(',', '');
     button.disabled = busy;
-    const label = busy ? 'notifications.working' : queue?.length ? 'notifications.retry' : 'notifications.open';
-    button.textContent = i18n.t(label, { count: queue?.length });
-    button.title = i18n.t('notifications.title');
-    status.textContent = notice ? i18n.t(notice, params) : '';
+    const label = busy ? 'notifications.working' : queue?.length ? 'notifications.retry' :
+      selected ? 'notifications.selected' : total ? 'notifications.openCount' : 'notifications.open';
+    const text = i18n.t(label, { count: queue?.length || selected || total });
+    if (button.textContent !== text) button.textContent = text;
+    button.title = i18n.t(selected ? 'notifications.selectedTitle' : 'notifications.title');
+    const message = notice ? i18n.t(notice, params) : '';
+    if (status.textContent !== message) status.textContent = message;
   }
 
   function report(key, values = {}) {
@@ -35,12 +55,9 @@
     render();
   }
 
-  function parsePage(doc, url) {
-    if (!doc.querySelector('.js-notifications-container') || !doc.querySelector('#notifications-search-input')) {
-      throw new Error('Unrecognized notifications page');
-    }
+  function readItems(rows, url) {
     const items = [];
-    for (const row of doc.querySelectorAll('.notifications-list-item.notification-unread')) {
+    for (const row of rows) {
       const id = row.dataset.notificationId;
       const href = row.querySelector('.notification-list-item-link')?.getAttribute('href');
       if (!id || !href) throw new Error('Missing notification link');
@@ -49,6 +66,14 @@
           target.searchParams.get('notification_referrer_id') !== id) throw new Error('Invalid notification link');
       items.push({ id, url: target.href });
     }
+    return items;
+  }
+
+  function parsePage(doc, url) {
+    if (!doc.querySelector('.js-notifications-container') || !doc.querySelector('#notifications-search-input')) {
+      throw new Error('Unrecognized notifications page');
+    }
+    const items = readItems(doc.querySelectorAll('.notifications-list-item.notification-unread'), url);
     const paginator = doc.querySelector('.js-notifications-list-paginator-buttons');
     const next = paginator?.querySelector('[aria-label="Next"]');
     if (doc.querySelector('.notifications-list-item') && !next) throw new Error('Missing pagination');
@@ -87,8 +112,14 @@
     const { signal } = controller;
     let count = 0, total = 0;
     try {
-      // Collect first: opening tabs can remove read notifications from later pages.
-      queue ??= await collect(url, signal);
+      if (!queue) {
+        queueSelection = selectionKey();
+        const selected = selectedRows();
+        // Selected rows are a snapshot; all-unread mode collects every page before opening.
+        queue = selected.length
+          ? [...new Map(readItems(selected, url).map(item => [item.id, item])).values()].filter(item => !opened.has(item.url))
+          : await collect(url, signal);
+      }
       total = queue.length;
       while (queue.length) {
         if (signal.aborted || currentPage()?.href !== url.href) throw new Error('Page changed');
@@ -122,12 +153,15 @@
       if (!busy) queue = null;
       controls?.remove();
     }
-    const toolbar = document.querySelector('.notifications-query-builder-wrapper')?.parentElement;
+    const toolbar = document.querySelector('.notifications-list .Box-header');
     if (!url || !toolbar) {
       controls?.remove();
       return;
     }
-    if (controls?.isConnected) return;
+    if (controls?.isConnected) {
+      render();
+      return;
+    }
     controls = document.createElement('div');
     controls.className = 'ghwho-notifications';
     button = document.createElement('button');
@@ -138,7 +172,8 @@
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     controls.append(button, status);
-    toolbar.after(controls);
+    toolbar.classList.add('ghwho-notifications-toolbar');
+    toolbar.querySelector('label')?.after(controls);
     render();
   }
 
@@ -152,6 +187,13 @@
     mount();
     observer.observe(document.documentElement, { childList: true, subtree: true });
     document.addEventListener('turbo:before-cache', () => controls?.remove());
+    document.addEventListener('change', event => {
+      if (event.target.matches('input[name="notification_ids[]"], input[data-check-all]')) {
+        if (!busy) notice = '';
+        // GitHub updates individual checkboxes after handling Select all.
+        queueMicrotask(render);
+      }
+    });
     window.addEventListener('popstate', mount);
     i18n.onChange(render);
   });
