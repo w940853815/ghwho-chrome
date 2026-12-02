@@ -312,3 +312,16 @@ a.css-truncate-target:has(> relative-time[data-ghwho-exact-time]) {
   background-color: var(--button-danger-bgColor-hover, var(--bgColor-danger-emphasis, #cf222e));
   border-color: transparent;
 }
+
+/* 通知操作沿用 GitHub 按钮，不挤占原筛选栏。 */
+.ghwho-notifications {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 8px 12px;
+}
+.ghwho-notifications [role="status"] {
+  color: var(--fgColor-muted, var(--color-fg-muted, #656d76));
+  font-size: 12px;
+}

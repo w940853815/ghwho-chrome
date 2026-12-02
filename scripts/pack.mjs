@@ -5,7 +5,7 @@
  * 生成：
  *   dist/ghwho-chrome-<version>.zip   —— Chrome / Brave / Vivaldi / Arc
  *   dist/ghwho-edge-<version>.zip     —— 去掉 browser_specific_settings，避免 Edge 报“无法识别的清单键”警告
- *   dist/ghwho-firefox-<version>.zip  —— 原样 manifest
+ *   dist/ghwho-firefox-<version>.zip  —— 使用 Firefox 后台脚本
  *
  * 之所以不用 PowerShell 的 Compress-Archive：Windows PowerShell 5.1 生成的 zip
  * 路径分隔符是反斜杠，addons.mozilla.org 会拒绝。
@@ -124,4 +124,7 @@ for (const target of ['chrome', 'edge']) {
     return m;
   });
 }
-build('firefox', (m) => m);
+build('firefox', (m) => {
+  m.background = { scripts: [m.background.service_worker] };
+  return m;
+});

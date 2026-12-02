@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Notification regression checks (mocked)</title>
+<link rel="stylesheet" href="/src/content.css">
+<style>body { font: 14px/1.5 system-ui; margin: 32px; } button { padding: 8px; } pre { white-space: pre-wrap; }</style>
+<body>
+<h1>Notification regression checks (mocked)</h1>
+<div class="js-notifications-container"><div id="toolbar"><div class="notifications-query-builder-wrapper"><input id="notifications-search-input"></div></div></div>
+<pre id="result">Running…</pre>
+<script>
+  const query = 'is:unread repo:example/repo';
+  const route = '/notifications?query=' + encodeURIComponent(query);
+  history.replaceState(null, '', route + '&after=old-cursor');
+  const calls = [], requests = [], passes = [];
+  let reply, send, languageChanged;
+  const link = id => `https://github.com/example/repo/pull/1?notification_referrer_id=${id}#issuecomment-${id}`;
+  const row = (id, unread = true, href = link(id)) => `<li class="notifications-list-item ${unread ? 'notification-unread' : ''}" data-notification-id="${id}"><a class="notification-list-item-link" href="${href}">Notification</a></li>`;
+  const page = (rows, next) => `<div class="js-notifications-container"><input id="notifications-search-input"><ul>${rows}</ul><nav class="js-notifications-list-paginator-buttons">${next ? `<a aria-label="Next" href="${next.replaceAll('&', '&amp;')}">Next</a>` : '<button aria-label="Next" disabled>Next</button>'}</nav></div>`;
+  const html = text => ({ ok: true, text: async () => text });
+  globalThis.fetch = async (url, options) => { requests.push(url); return reply(new URL(url), options); };
+  globalThis.chrome = { runtime: { async sendMessage(message) { calls.push(message); return send(message); } } };
+  globalThis.GHWho = { i18n: {
+    init: async () => {}, onChange(fn) { languageChanged = fn; },
+    t: (key, args) => key + (args ? ' ' + JSON.stringify(args) : ''),
+  } };
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  const button = () => document.querySelector('.ghwho-notifications button');
+  async function finished() {
+    for (let i = 0; i < 100; i++) { if (!button().disabled) return; await wait(30); }
+    throw new Error('Operation did not finish');
+  }
+  const status = () => document.querySelector('[role="status"]').textContent;
+  async function run(name, fn) { await fn(); passes.push('PASS: ' + name); document.querySelector('#result').textContent = passes.join('\n'); }
+</script>
+<script src="/src/notifications.js"></script>
+<script>
+  (async () => {
+    await wait(150);
+    send = async () => ({ ok: true });
+    await run('all pages first, unread only, preserve filters and anchors, deduplicate IDs and double clicks', async () => {
+      let beforeCollect = calls.length;
+      reply = async (url, options) => {
+        assert(options.credentials === 'same-origin' && options.redirect === 'error', 'authenticated safe fetch');
+        assert(url.searchParams.get('query') === query, 'preserve filter');
+        if (!url.searchParams.has('after')) return html(page(row('a') + row('read', false), route + '&after=next'));
+        assert(url.searchParams.get('after') === 'next' && calls.length === beforeCollect, 'collect before opening, start at page one');
+        return html(page(row('a') + row('b')));
+      };
+      button().click(); button().click();
+      await finished();
+      assert(calls.map(c => c.id).join() === 'a,b', 'open each unread once');
+      assert(calls[1].url === link('b'), 'preserve original destination');
+      assert(status().includes('notifications.done'), 'success feedback');
+      beforeCollect = calls.length;
+      button().click(); await finished();
+      assert(calls.length === 2 && status().includes('notifications.empty'), 'skip already opened links');
+    });
+    await run('a later page fails: open nothing', async () => {
+      reply = async url => url.searchParams.has('after') ? { ok: false } : html(page(row('c'), route + '&after=next'));
+      button().click(); await finished();
+      assert(calls.length === 2 && status().includes('collectFailed'), 'no partial opening on fetch failure');
+    });
+    await run('pagination cycles, login pages, invalid links and changed filters fail closed', async () => {
+      for (const bad of [page(row('c'), route), '<h1>Sign in</h1>', page(row('c', true, 'https://example.org/')), page(row('c'), '/notifications?query=is%3Aread'), page(row('c')).replace('aria-label="Next"', '')]) {
+        reply = async () => html(bad);
+        button().click(); await finished();
+        assert(calls.length === 2 && status().includes('collectFailed'), 'reject incomplete or unsafe pages');
+      }
+    });
+    await run('tab failure retries only the remaining queue, without refetching', async () => {
+      reply = async () => html(page(row('c') + row('d')));
+      send = async msg => ({ ok: msg.id !== 'd' });
+      button().click(); await finished();
+      assert(status().includes('openFailed') && button().textContent.includes('retry'), 'retry feedback');
+      const fetched = requests.length;
+      send = async () => ({ ok: true });
+      button().click(); await finished();
+      assert(requests.length === fetched && calls.slice(2).map(c => c.id).join() === 'c,d,d', 'retry remainder only');
+    });
+    await run('empty page, language updates, responsive single control', async () => {
+      reply = async () => html(page(''));
+      button().click(); await finished();
+      assert(status().includes('empty'), 'empty feedback');
+      languageChanged(); await wait(120);
+      assert(document.querySelectorAll('.ghwho-notifications').length === 1, 'mount only once');
+    });
+    await run('navigation stops opening and remounts on return', async () => {
+      reply = async () => html(page(row('e') + row('f')));
+      send = async () => { history.pushState(null, '', '/example/repo'); dispatchEvent(new PopStateEvent('popstate')); return { ok: true }; };
+      button().click(); await wait(450);
+      assert(calls.at(-1).id === 'e' && !button(), 'stop after navigating away');
+      history.pushState(null, '', route); dispatchEvent(new PopStateEvent('popstate'));
+      await wait(120);
+      assert(button() && !button().disabled, 'remount ready');
+    });
+    document.querySelector('#result').textContent += '\nPASS: all mocked notification checks';
+  })().catch(error => { document.querySelector('#result').textContent = 'FAIL: ' + error.stack; });
+</script>
+</body>
+</html>

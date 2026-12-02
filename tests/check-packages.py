@@ -20,10 +20,13 @@ for browser in ('chrome', 'edge', 'firefox'):
         for item in manifest['content_scripts']:
             for file in item['js'] + item['css']:
                 assert archive.read(file) == (root / file).read_bytes()
+        assert archive.read('src/background.js') == (root / 'src/background.js').read_bytes()
         assert manifest['action']['default_popup'] in names
         if browser == 'firefox':
+            assert manifest['background'] == {'scripts': ['src/background.js']}
             assert manifest['browser_specific_settings']['gecko']['id'] == 'ghwho@w940853815.github.io'
         else:
+            assert manifest['background'] == {'service_worker': 'src/background.js'}
             assert 'browser_specific_settings' not in manifest
             assert manifest['minimum_chrome_version'] == '109'
     print(f'PASS: {package.name}')

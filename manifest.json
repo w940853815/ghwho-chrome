@@ -36,7 +36,8 @@
         "src/selectors.js",
         "src/i18n.js",
         "src/storage.js",
-        "src/content.js"
+        "src/content.js",
+        "src/notifications.js"
       ],
       "css": [
         "src/content.css"
@@ -55,5 +56,8 @@
       }
     }
   },
-  "author": "w940853815"
+  "author": "w940853815",
+  "background": {
+    "service_worker": "src/background.js"
+  }
 }

@@ -12,6 +12,7 @@ Private notes beside GitHub usernames. Maintained by [w940853815](https://github
 - The **Show notes** switch in the extension panel updates all open GitHub pages immediately. It also hides add-note controls and persists across reloads without deleting notes. The manager remains available.
 - Notes take priority in the manager. Select **Edit** to change or delete a note, and expand **Import & export** for data tools.
 - **Exact time** replaces relative GitHub times with `YYYY-MM-DD HH:mm:ss` in your computer's local time zone. Off by default, the preference persists and updates open GitHub tabs. Turning it off restores the original format; it works independently of note visibility.
+- On GitHub notifications, select **Unread**, then **Open all unread**. Collect all pages matching the current filters before opening background tabs, preserving comment anchors. Repeated clicks skip links already opened on this page; failures can retry the remaining items. Changing filters stops the operation. Keep the notifications page open until it finishes.
 - Search, add, edit, delete and import/export JSON backups.
 - Chinese and English, with light and dark themes.
 
@@ -42,7 +43,7 @@ Releases provide download packages, not automatic browser installation. This for
 
 Notes, visibility, timestamp and language preferences use `storage.sync`: they are stored locally and may sync through your browser account when browser sync is enabled. This is not strictly local-only storage or automatic sync across browser brands.
 
-There is no application server or automatic network request. Permissions are limited to `storage` and `https://github.com/*`. Notes are inserted as text; the visibility switch hides them visually without encrypting or deleting them.
+There is no application server. Clicking **Open all unread** fetches notification pages using your existing GitHub session. It does not explicitly mark notifications read or done; GitHub handles read status when a notification is opened. Notification URLs stay in page memory and are never synced. Permissions are limited to `storage` and `https://github.com/*`. Notes are inserted as text; the visibility switch hides them visually without encrypting or deleting them.
 
 Notes are limited to 2,000 characters; sync storage is approximately 100 KB and 512 items including settings. Export a backup before uninstalling.
 
@@ -57,6 +58,8 @@ node --test
 node scripts/pack.mjs
 python3 tests/check-packages.py
 ```
+
+Serve `tests/notifications.html` over local HTTP for mocked regression checks covering pagination, deduplication, failures, retries and navigation cancellation. This does not replace live GitHub acceptance.
 
 Open `tests/content.html` in a browser. `PASS` confirms the regression checks for deduplication, annotation placement, editing, exact timestamps and dynamic updates.
 

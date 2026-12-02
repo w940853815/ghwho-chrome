@@ -19,7 +19,7 @@
   const IGNORE_QUERY = S.ignoreWithin.join(', ');
   const RESERVED = new Set(S.reservedPaths);
   const MARK_ATTR = 'data-ghwho-user'; // 已处理节点的标记，值为识别出的用户名（非用户链接为空串）
-  const OWN_QUERY = '.ghwho-badge, .ghwho-popover, .ghwho-profile, .ghwho-preview';
+  const OWN_QUERY = '.ghwho-badge, .ghwho-popover, .ghwho-profile, .ghwho-preview, .ghwho-notifications';
   const PREVIEW_DELAY = 350;
   const PREVIEW_CLOSE_DELAY = 250;
   const PREVIEW_MAX_HEIGHT = 420;
