@@ -4,7 +4,7 @@ from zipfile import ZipFile
 
 root = Path(__file__).resolve().parents[1]
 source = json.loads((root / 'manifest.json').read_text())
-allowed_roots = {'manifest.json', '_locales', 'src', 'popup', 'icons', 'LICENSE', 'README.md', 'README.en.md'}
+allowed_roots = {'manifest.json', '_locales', 'src', 'popup', 'icons', 'images', 'LICENSE', 'README.md', 'README.en.md'}
 
 for browser in ('chrome', 'edge', 'firefox'):
     package = root / 'dist' / f'ghwho-{browser}-{source["version"]}.zip'
@@ -17,6 +17,9 @@ for browser in ('chrome', 'edge', 'firefox'):
         assert manifest['version'] == source['version']
         assert manifest['homepage_url'] == source['homepage_url']
         assert archive.read('LICENSE') == (root / 'LICENSE').read_bytes()
+        for image in ('manager.jpg', 'notes-and-time.jpg', 'notifications.jpg'):
+            name = f'images/{image}'
+            assert archive.read(name) == (root / name).read_bytes()
         for item in manifest['content_scripts']:
             for file in item['js'] + item['css']:
                 assert archive.read(file) == (root / file).read_bytes()

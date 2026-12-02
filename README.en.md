@@ -16,6 +16,28 @@ Private notes beside GitHub usernames. Maintained by [w940853815](https://github
 - Search, add, edit, delete and import/export JSON backups.
 - Chinese and English, with light and dark themes.
 
+## Screenshots
+
+These screenshots render the current extension code on mock pages. All accounts, notes, repositories and notifications are fictional; no personal browser data is included. The examples use the Chinese interface.
+
+### Manage notes and display preferences
+
+Search, add and edit notes, toggle notes and exact timestamps, or expand the footer to import and export JSON.
+
+<img src="images/manager.jpg" alt="Note manager with fictional accounts, search, display switches and JSON import/export" width="400">
+
+### Inline notes and exact timestamps
+
+Notes appear beside comment authors and sidebar users. Timestamps include seconds; click a note to edit it.
+
+![Mock pull request showing inline notes and timestamps with seconds](images/notes-and-time.jpg)
+
+### Open notifications in bulk
+
+The button sits beside the selection count. Selecting rows shows **Open selected (N)** and opens each in a background tab. With no selection, it opens all unread notifications matching the current filters.
+
+![Mock notification list with two rows selected and the Open selected (2) button](images/notifications.jpg)
+
 ## Install
 
 Download and extract the matching ZIP from [Releases](https://github.com/w940853815/ghwho-chrome/releases/latest).

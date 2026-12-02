@@ -16,7 +16,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const INCLUDE = ['manifest.json', '_locales', 'src', 'popup', 'icons', 'LICENSE', 'README.md', 'README.en.md'];
+const INCLUDE = ['manifest.json', '_locales', 'src', 'popup', 'icons', 'images', 'LICENSE', 'README.md', 'README.en.md'];
 const IGNORE = /(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i;
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
